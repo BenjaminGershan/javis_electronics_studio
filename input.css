@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --color-studio-bg: #0b0f17;
+  --color-studio-panel: #111827;
+  --color-studio-card: #161f30;
+  --color-studio-border: #243047;
+  --color-studio-accent: #38bdf8;
+  --color-studio-accent2: #10b981;
+}

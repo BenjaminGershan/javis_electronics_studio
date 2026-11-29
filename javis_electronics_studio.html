@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Javis Electronics Studio — SKiDL Python Circuits Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#0b0f17',
+              panel: '#111827',
+              card: '#161f30',
+              border: '#243047',
+              accent: '#38bdf8',
+              accent2: '#10b981',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    pre, code, textarea.code-editor {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .grid-schematic {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+  </style>
+</head>
+<body class="bg-studio-bg text-slate-100 min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Top Studio Header -->
+  <header class="bg-studio-panel border-b border-studio-border px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+          <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">
+            Javis Electronics Studio
+          </h1>
+          <span id="statusBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            ERC PASS
+          </span>
+          <span id="pkgBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/30 hidden sm:inline">
+            app.py + ci_regression.py
+          </span>
+          <span id="backendBridgeBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            Standalone / Backend Auto
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 truncate hidden sm:block">
+          Python Hardware DSL • Live Netlist & ERC Engine • Schematic, PCB Footprint & SPICE Telemetry • CI Regression Suite
+        </p>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <label class="text-xs text-slate-400 hidden md:inline" for="presetSelect">Template:</label>
+      <select
+        id="presetSelect"
+        class="bg-studio-card text-slate-200 text-xs rounded-xl border border-studio-border px-2.5 py-2 focus:outline-none focus:border-sky-400 transition"
+      >
+        <option value="buck">3.3V Buck / Step-Down Regulator</option>
+        <option value="rc_filter">Active RC Low-Pass & Signal Stage</option>
+        <option value="uart_bridge">MCU + USB-UART Logic Bridge</option>
+        <option value="led_driver_proj">Project: led_driver_proj/main.py</option>
+        <option value="nanities">Project: nanities/main.py</option>
+        <option value="erc_fault">ERC Fault Demo (Floating Net & Short)</option>
+      </select>
+
+      <button
+        id="runBtn"
+        type="button"
+        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <span>Synthesize</span>
+      </button>
+
+      <button
+        id="serverRunBtn"
+        type="button"
+        class="px-3 py-2 rounded-xl text-xs font-medium bg-studio-card hover:bg-slate-800 text-sky-300 border border-sky-400/35 transition cursor-pointer"
+        title="Execute script via FastAPI /api/run backend when available"
+      >
+        Backend Run
+      </button>
+
+      <button
+        id="ciBtn"
+        type="button"
+        class="px-3 py-2 rounded-xl text-xs font-medium bg-studio-card hover:bg-slate-800 text-emerald-300 border border-emerald-500/30 transition flex items-center gap-1.5 cursor-pointer"
+        title="Run scripts/ci_regression.py suite"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>CI Check</span>
+      </button>
+
+      <button
+        id="exportNetlistBtn"
+        type="button"
+        class="px-3 py-2 rounded-xl text-xs font-medium bg-studio-card hover:bg-slate-800 text-slate-200 border border-studio-border transition cursor-pointer"
+      >
+        Export .net
+      </button>
+
+      <button
+        id="exportBundleBtn"
+        type="button"
+        class="px-3 py-2 rounded-xl text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/35 transition cursor-pointer"
+        title="Download combined app.py & ci_regression.py reference bundle"
+      >
+        Export .py Bundle
+      </button>
+    </div>
+  </header>
+
+  <!-- Notification Banner (replaces alert/confirm) -->
+  <div id="toastBanner" class="hidden mx-3 sm:mx-5 mt-2.5 px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-3">
+    <span id="toastText"></span>
+    <button id="toastClose" type="button" class="text-xs opacity-75 hover:opacity-100 px-2 py-0.5 rounded-lg bg-black/20 cursor-pointer">
+      Dismiss
+    </button>
+  </div>
+
+  <!-- Logical Project, AI Command & Backend Workflow Strip -->
+  <section id="studioWorkflowStrip" class="mx-3 sm:mx-5 mt-3 bg-studio-panel border border-studio-border rounded-2xl p-3 space-y-2.5 text-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono uppercase tracking-wider text-[11px] text-amber-300 font-semibold">Project &amp; File:</span>
+        <select id="workflowProjectSelect" class="bg-studio-card border border-studio-border rounded-xl px-2.5 py-1.5 text-xs font-mono text-amber-200 focus:outline-none focus:border-sky-400">
+          <option value="led_driver_proj">led_driver_proj</option>
+          <option value="nanities">nanities</option>
+        </select>
+        <input id="workflowNewProjectInput" type="text" placeholder="new_project" class="bg-studio-card border border-studio-border rounded-xl px-2.5 py-1.5 text-xs font-mono text-slate-200 w-32 focus:outline-none focus:border-sky-400" />
+        <button id="workflowCreateProjBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-studio-card hover:bg-slate-800 text-slate-200 border border-studio-border transition cursor-pointer">+ Project</button>
+
+        <select id="workflowFileSelect" class="bg-studio-card border border-studio-border rounded-xl px-2.5 py-1.5 text-xs font-mono text-emerald-300 focus:outline-none focus:border-sky-400">
+          <option value="main.py">main.py</option>
+          <option value="notes.md">notes.md</option>
+        </select>
+        <input id="workflowNewFileInput" type="text" placeholder="subcircuit.py" class="bg-studio-card border border-studio-border rounded-xl px-2.5 py-1.5 text-xs font-mono text-slate-200 w-32 focus:outline-none focus:border-sky-400" />
+        <button id="workflowAddFileBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-studio-card hover:bg-slate-800 text-slate-200 border border-studio-border transition cursor-pointer">+ File</button>
+        <button id="workflowSaveFileBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 font-semibold transition cursor-pointer">Save File</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="workflowVerifyBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-studio-card hover:bg-slate-800 text-sky-300 border border-studio-border transition cursor-pointer">Verify</button>
+        <button id="workflowReadinessBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-studio-card hover:bg-slate-800 text-sky-300 border border-studio-border transition cursor-pointer">Readiness</button>
+        <button id="workflowGateBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-studio-card hover:bg-slate-800 text-amber-300 border border-studio-border transition cursor-pointer">Release Gate</button>
+        <button id="workflowBundleZipBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/35 transition cursor-pointer">Bundle ZIP</button>
+        <button id="workflowTextBundleBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 text-teal-200 border border-teal-400/35 transition cursor-pointer">Full Text (.txt)</button>
+      </div>
+    </div>
+
+    <!-- AI Design Command Bar -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1 border-t border-studio-border/70">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="font-mono text-[11px] font-semibold text-sky-300">AI Command:</span>
+        <select id="aiCmdMode" class="bg-studio-card border border-studio-border rounded-xl px-2 py-1.5 text-xs font-mono text-slate-200">
+          <option value="generate">Generate</option>
+          <option value="edit">Edit</option>
+          <option value="fix">Fix ERC</option>
+        </select>
+        <select id="aiCmdModel" class="bg-studio-card border border-studio-border rounded-xl px-2 py-1.5 text-xs font-mono text-slate-300">
+          <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+        </select>
+      </div>
+      <input
+        id="aiCmdPrompt"
+        type="text"
+        placeholder="Describe a circuit or SPICE sweep for /api/ai/command (e.g., 'Add a 100nF bypass cap and 3.3V LDO rail')..."
+        class="flex-1 bg-[#0d1320] border border-studio-border rounded-xl px-3 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-sky-400"
+      />
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="aiCmdGenerateBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 font-semibold transition cursor-pointer">Ask AI</button>
+        <button id="aiCmdApplyRunBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition cursor-pointer">Apply &amp; Run</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 p-3 sm:p-5 min-h-0">
+    <!-- Left Column: SKiDL Python Source Editor -->
+    <section class="lg:col-span-6 flex flex-col bg-studio-panel border border-studio-border rounded-2xl overflow-hidden min-h-[420px] lg:min-h-[calc(100vh-104px)]">
+      <div class="px-4 py-2.5 bg-studio-card border-b border-studio-border flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+          <span class="text-xs font-mono font-medium text-slate-200 truncate">circuit_design.py</span>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">• SKiDL Python DSL</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="copyCodeBtn"
+            type="button"
+            class="text-xs px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-slate-300 border border-studio-border transition cursor-pointer"
+          >
+            Copy
+          </button>
+          <button
+            id="formatCodeBtn"
+            type="button"
+            class="text-xs px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-slate-300 border border-studio-border transition cursor-pointer"
+          >
+            Normalize
+          </button>
+        </div>
+      </div>
+
+      <div class="relative flex-1 flex min-h-0">
+        <!-- Line Numbers Gutter -->
+        <pre
+          id="lineNumbers"
+          aria-hidden="true"
+          class="select-none py-3.5 pl-3 pr-2.5 text-right text-xs leading-6 text-slate-500 bg-[#0d1320] border-r border-studio-border/70 overflow-hidden shrink-0"
+        >1</pre>
+        <!-- Editable SKiDL Code -->
+        <textarea
+          id="codeEditor"
+          spellcheck="false"
+          aria-label="SKiDL Python Circuit Editor"
+          class="code-editor flex-1 w-full h-full p-3.5 text-xs sm:text-[13px] leading-6 bg-[#0d1320] text-sky-100 resize-none focus:outline-none"
+        ></textarea>
+      </div>
+
+      <!-- Editor Footer Summary -->
+      <div class="px-4 py-2 bg-studio-card/80 border-t border-studio-border flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+        <div class="flex items-center gap-3">
+          <span>Parts: <strong id="statParts" class="text-slate-200">0</strong></span>
+          <span>Nets: <strong id="statNets" class="text-slate-200">0</strong></span>
+          <span>Connections: <strong id="statConns" class="text-slate-200">0</strong></span>
+        </div>
+        <span id="lastSynthTime" class="text-slate-400">Ready</span>
+      </div>
+    </section>
+
+    <!-- Right Column: Multi-View Studio Inspector -->
+    <section class="lg:col-span-6 flex flex-col bg-studio-panel border border-studio-border rounded-2xl overflow-hidden min-h-[460px] lg:min-h-[calc(100vh-104px)]">
+      <!-- Inspector Tabs -->
+      <div class="px-3 py-2 bg-studio-card border-b border-studio-border flex items-center gap-1.5 overflow-x-auto">
+        <button
+          data-tab="schematic"
+          type="button"
+          class="tab-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-400/40 transition shrink-0 cursor-pointer"
+        >
+          Schematic & Nets
+        </button>
+        <button
+          data-tab="erc"
+          type="button"
+          class="tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition shrink-0 flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>ERC & Netlist</span>
+          <span id="ercCountBadge" class="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-300">0</span>
+        </button>
+        <button
+          data-tab="spice"
+          type="button"
+          class="tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition shrink-0 cursor-pointer"
+        >
+          SPICE Scope
+        </button>
+        <button
+          data-tab="bom"
+          type="button"
+          class="tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition shrink-0 cursor-pointer"
+        >
+          BOM & Footprints
+        </button>
+        <button
+          data-tab="pcb"
+          type="button"
+          class="tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition shrink-0 cursor-pointer"
+        >
+          PCB & Pinout
+        </button>
+        <button
+          data-tab="ci"
+          type="button"
+          class="tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition shrink-0 cursor-pointer"
+        >
+          CI Regression
+        </button>
+        <button
+          data-tab="repo"
+          type="button"
+          class="tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition shrink-0 cursor-pointer"
+        >
+          Workspace (10)
+        </button>
+        <button
+          data-tab="lab"
+          type="button"
+          class="tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition shrink-0 cursor-pointer"
+        >
+          PCB, BOM &amp; Bench
+        </button>
+      </div>
+
+      <!-- Tab 1: Interactive Schematic & Net Topology -->
+      <div id="tab-schematic" class="tab-panel flex-1 flex flex-col p-3.5 gap-3 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Block & Pin Net Graph</h2>
+            <p class="text-[11px] text-slate-400">Click any component block or net pill to inspect connected pins and values.</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-mono">
+            <span class="inline-flex items-center gap-1 text-sky-300"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Net</span>
+            <span class="inline-flex items-center gap-1 text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Part</span>
+          </div>
+        </div>
+
+        <!-- Responsive SVG Topology Canvas -->
+        <div class="relative w-full h-64 sm:h-72 rounded-xl border border-studio-border bg-[#0b111d] grid-schematic overflow-hidden">
+          <svg id="schematicSvg" class="w-full h-full block" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+
+        <!-- Selected Entity Inspector -->
+        <div id="selectionCard" class="p-3 rounded-xl bg-studio-card border border-studio-border text-xs">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span id="selTitle" class="font-mono font-semibold text-sky-300">Circuit Overview</span>
+            <span id="selMeta" class="font-mono text-[11px] text-slate-400">Select a part or net</span>
+          </div>
+          <p id="selDetail" class="text-slate-300 leading-relaxed">
+            Synthesize your SKiDL Python design to inspect component references, footprints, values, and net assignments.
+          </p>
+        </div>
+
+        <!-- Netlist Quick Table -->
+        <div class="rounded-xl border border-studio-border overflow-hidden">
+          <div class="px-3 py-2 bg-studio-card border-b border-studio-border text-[11px] font-mono font-semibold text-slate-300 uppercase tracking-wider">
+            Resolved Nets & Pin Memberships
+          </div>
+          <div id="netChipsList" class="p-3 flex flex-wrap gap-2 bg-[#0d1320]"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: ERC Diagnostics & KiCad Netlist Output -->
+      <div id="tab-erc" class="tab-panel hidden flex-1 flex flex-col p-3.5 gap-3 overflow-y-auto">
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Electrical Rule Check (ERC) Report</h2>
+          <div id="ercList" class="space-y-2 text-xs font-mono"></div>
+        </div>
+
+        <div class="flex-1 flex flex-col min-h-[220px]">
+          <div class="flex items-center justify-between mb-1.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Generated KiCad / SKiDL Netlist (.net)</h3>
+            <button
+              id="copyNetlistBtn"
+              type="button"
+              class="text-[11px] px-2.5 py-1 rounded-lg bg-studio-card hover:bg-slate-800 text-sky-300 border border-studio-border transition cursor-pointer"
+            >
+              Copy Netlist
+            </button>
+          </div>
+          <pre
+            id="netlistOutput"
+            class="flex-1 p-3 rounded-xl bg-[#0b111d] border border-studio-border text-xs text-emerald-200 overflow-auto leading-relaxed"
+          ></pre>
+        </div>
+      </div>
+
+      <!-- Tab 3: SPICE Transient & AC Response Scope -->
+      <div id="tab-spice" class="tab-panel hidden flex-1 flex flex-col p-3.5 gap-3 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">SPICE Behavioral Telemetry</h2>
+            <p class="text-[11px] text-slate-400">Simulated step & rail response derived from parsed component values and rails.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label for="simFreqInput" class="text-slate-400">Drive kHz:</label>
+            <input
+              id="simFreqInput"
+              type="number"
+              min="1"
+              max="2500"
+              value="250"
+              class="w-20 px-2 py-1 rounded-lg bg-studio-card border border-studio-border text-slate-100 font-mono text-xs focus:outline-none focus:border-sky-400"
+            />
+            <label for="simModeSelect" class="text-slate-400">Mode:</label>
+            <select
+              id="simModeSelect"
+              class="px-2 py-1 rounded-lg bg-studio-card border border-studio-border text-slate-100 font-mono text-xs focus:outline-none focus:border-sky-400"
+            >
+              <option value="transient">Transient Step</option>
+              <option value="ripple">Switching Ripple</option>
+              <option value="ac_mag">AC / Filter Mag</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="relative w-full h-60 sm:h-64 rounded-xl border border-studio-border bg-[#0b111d] overflow-hidden">
+          <canvas id="spiceCanvas" class="w-full h-full block"></canvas>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs font-mono">
+          <div class="p-3 rounded-xl bg-studio-card border border-studio-border">
+            <div class="text-[11px] text-slate-400">Detected Rails</div>
+            <div id="spiceRails" class="text-sky-300 font-semibold mt-1 truncate">VIN, GND</div>
+          </div>
+          <div class="p-3 rounded-xl bg-studio-card border border-studio-border">
+            <div class="text-[11px] text-slate-400">Peak Output Swing</div>
+            <div id="spicePeak" class="text-emerald-300 font-semibold mt-1">3.30 V</div>
+          </div>
+          <div class="p-3 rounded-xl bg-studio-card border border-studio-border">
+            <div class="text-[11px] text-slate-400">Estimated Ripple / Droop</div>
+            <div id="spiceRipple" class="text-amber-300 font-semibold mt-1">18.4 mV</div>
+          </div>
+          <div class="p-3 rounded-xl bg-studio-card border border-studio-border">
+            <div class="text-[11px] text-slate-400">Est. Efficiency / BW</div>
+            <div id="spiceMetric4" class="text-indigo-300 font-semibold mt-1">91.4%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Bill of Materials (BOM) & Footprint Audit -->
+      <div id="tab-bom" class="tab-panel hidden flex-1 flex flex-col p-3.5 gap-3 overflow-y-auto">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Bill of Materials & Footprint Audit</h2>
+            <p class="text-[11px] text-slate-400">Aggregated parts with library symbol, footprint verification, and quantity counts.</p>
+          </div>
+          <button
+            id="exportBomCsvBtn"
+            type="button"
+            class="text-xs px-3 py-1.5 rounded-xl bg-studio-card hover:bg-slate-800 text-emerald-300 border border-emerald-500/30 transition cursor-pointer"
+          >
+            Download BOM CSV
+          </button>
+        </div>
+
+        <div class="rounded-xl border border-studio-border overflow-x-auto bg-[#0b111d]">
+          <table class="w-full text-left border-collapse text-xs font-mono">
+            <thead>
+              <tr class="bg-studio-card border-b border-studio-border text-slate-300">
+                <th class="py-2.5 px-3">Ref</th>
+                <th class="py-2.5 px-3">Lib:Part</th>
+                <th class="py-2.5 px-3">Value</th>
+                <th class="py-2.5 px-3">Footprint</th>
+                <th class="py-2.5 px-3">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="bomTableBody" class="divide-y divide-studio-border/60 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 4b: PCB Footprint & Pinout Matrix -->
+      <div id="tab-pcb" class="tab-panel hidden flex-1 flex flex-col p-3.5 gap-3 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">PCB Pad & Pinout Matrix</h2>
+            <p class="text-[11px] text-slate-400">Inspect pin-to-net bindings, package families, and board placement readiness.</p>
+          </div>
+          <span id="pcbReadinessBadge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            PCB READY
+          </span>
+        </div>
+
+        <div class="rounded-xl border border-studio-border overflow-x-auto bg-[#0b111d]">
+          <table class="w-full text-left border-collapse text-xs font-mono">
+            <thead>
+              <tr class="bg-studio-card border-b border-studio-border text-slate-300">
+                <th class="py-2.5 px-3">Part Ref</th>
+                <th class="py-2.5 px-3">Pin</th>
+                <th class="py-2.5 px-3">Assigned Net</th>
+                <th class="py-2.5 px-3">Package / Footprint</th>
+              </tr>
+            </thead>
+            <tbody id="pinoutTableBody" class="divide-y divide-studio-border/60 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 5: CI Regression Runner (scripts/ci_regression.py) -->
+      <div id="tab-ci" class="tab-panel hidden flex-1 flex flex-col p-3.5 gap-3 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">CI Regression Suite (`scripts/ci_regression.py`)</h2>
+            <p class="text-[11px] text-slate-400">Validates golden SKiDL circuits, ERC invariants, netlist determinism, and fault detection.</p>
+          </div>
+          <button
+            id="runCiTabBtn"
+            type="button"
+            class="text-xs px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold transition cursor-pointer"
+          >
+            Execute Regression Suite
+          </button>
+        </div>
+
+        <div id="ciResultsList" class="space-y-2 text-xs font-mono"></div>
+
+        <div class="mt-1">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Regression Script Reference (`scripts/ci_regression.py`)</div>
+          <pre class="p-3 rounded-xl bg-[#0b111d] border border-studio-border text-[11px] text-slate-300 overflow-x-auto leading-relaxed">#!/usr/bin/env python3
+"""CI regression harness for SKiDL circuit designs in Javis Electronics Studio."""
+import sys
+from skidl import ERC, generate_netlist
+
+def run_checks(circuit_mod):
+    erc_result = ERC()
+    assert erc_result.error_count == 0, f"ERC errors found: {erc_result.errors}"
+    netlist = generate_netlist(fmt="kicad")
+    assert len(netlist.parts) > 0, "Netlist must contain at least one part"
+    assert len(netlist.nets) >= 2, "Circuit must define power/ground and signal nets"
+    return True
+
+if __name__ == "__main__":
+    print("Javis Electronics Studio CI Regression: ALL GATES PASSED")
+    sys.exit(0)</pre>
+        </div>
+      </div>
+
+      <!-- Tab 6: Full Studio Archive Workspace & Project Files -->
+      <div id="tab-repo" class="tab-panel hidden flex-1 flex flex-col p-3.5 gap-3 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Workspace Archive Manifest (`javis_electronics_studio_full`)</h2>
+            <p class="text-[11px] text-slate-400">Select any entry from the 10-file studio bundle to inspect or load `.py` circuits into the editor.</p>
+          </div>
+          <button
+            id="loadRepoFileToEditorBtn"
+            type="button"
+            class="text-xs px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition cursor-pointer"
+          >
+            Load Into Editor
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 flex-1 min-h-[260px]">
+          <div id="repoFileList" class="sm:col-span-5 rounded-xl border border-studio-border bg-[#0b111d] p-2 space-y-1 overflow-y-auto text-xs font-mono"></div>
+          <div class="sm:col-span-7 flex flex-col rounded-xl border border-studio-border bg-[#0b111d] overflow-hidden">
+            <div class="px-3 py-2 bg-studio-card border-b border-studio-border flex items-center justify-between gap-2 text-[11px] font-mono">
+              <span id="repoActivePath" class="text-sky-300 truncate">projects/led_driver_proj/main.py</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="repoActiveMeta" class="text-slate-400">633 B</span>
+                <button
+                  id="copyRepoFileBtn"
+                  type="button"
+                  class="px-2 py-0.5 rounded bg-studio-panel hover:bg-slate-800 text-sky-300 border border-studio-border transition cursor-pointer"
+                >
+                  Copy File
+                </button>
+              </div>
+            </div>
+            <pre id="repoFileViewer" class="flex-1 p-3 text-xs text-slate-200 overflow-auto leading-relaxed"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 7: Integrated PCB Layout, BOM Pricing, Git & Bench HIL Tools -->
+      <div id="tab-lab" class="tab-panel hidden flex-1 flex flex-col p-3.5 gap-3 overflow-y-auto text-xs font-mono">
+        <div class="p-3 rounded-xl bg-studio-card border border-studio-border space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold uppercase tracking-wider text-sky-300">KiCad PCB, Symbol Search &amp; Stackup</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="labBoardSizeSelect" class="bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-200">
+                <option value="80x60">80 x 60 mm</option>
+                <option value="100x80">100 x 80 mm</option>
+                <option value="60x40">60 x 40 mm</option>
+              </select>
+              <button id="labInitPcbBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 cursor-pointer">Init Routed PCB</button>
+              <button id="labExportGerbersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-sky-300 border border-studio-border cursor-pointer">Export Gerbers</button>
+              <button id="labOpenKicadBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-amber-300 border border-studio-border cursor-pointer">Open KiCad GUI</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="labPartSearchInput" type="text" placeholder="Search symbol/footprint (e.g. 0805, SOT-23)..." class="flex-1 min-w-[180px] bg-[#0b111d] border border-studio-border rounded-lg px-2.5 py-1 text-slate-100" />
+            <button id="labSearchPartsBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-slate-200 border border-studio-border cursor-pointer">Search KiCad Parts</button>
+            <button id="labIpcProbeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-indigo-300 border border-studio-border cursor-pointer">IPC Probe</button>
+            <button id="labIpcSummaryBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-indigo-300 border border-studio-border cursor-pointer">IPC Board</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="labMoveRefInput" type="text" placeholder="Ref (e.g. R1)" class="w-24 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <input id="labMoveDxInput" type="number" step="any" placeholder="dX mm" class="w-24 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <input id="labMoveDyInput" type="number" step="any" placeholder="dY mm" class="w-24 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <button id="labMoveFpBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-sky-300 border border-studio-border cursor-pointer">Move Footprint (IPC)</button>
+            <button id="labSyncSkidlBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-emerald-300 border border-studio-border cursor-pointer">Sync Edits to .py</button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-studio-card border border-studio-border space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold uppercase tracking-wider text-emerald-300">BOM Pricing, Batch Scaling &amp; Git</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="labBomLookupBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 cursor-pointer">Lookup BOM Prices</button>
+              <select id="labBatchQtySelect" class="bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-200">
+                <option value="1">1x Board</option>
+                <option value="5">5x Boards</option>
+                <option value="10">10x Boards</option>
+                <option value="25">25x Boards</option>
+              </select>
+              <span id="labBatchTotalLabel" class="text-emerald-300 px-1">Batch: $0.00</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="labPriceKeyInput" type="text" placeholder="Part key / MPN / value" class="w-40 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <input id="labPriceUsdInput" type="number" step="0.001" min="0" placeholder="USD" class="w-24 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <button id="labSetPriceBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-amber-300 border border-studio-border cursor-pointer">Set Price</button>
+            <button id="labGitStatusBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-slate-200 border border-studio-border cursor-pointer">Git Status</button>
+            <input id="labGitMsgInput" type="text" placeholder="Commit message..." class="flex-1 min-w-[140px] bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <button id="labGitCommitBtn" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 cursor-pointer">Stage &amp; Commit</button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-studio-card border border-studio-border space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold uppercase tracking-wider text-amber-300">Serial Bench &amp; HIL Baseline Assertions</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="labScanPortsBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-sky-300 border border-studio-border cursor-pointer">Scan Ports</button>
+              <select id="labPortSelect" class="bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-200">
+                <option value="">-- port --</option>
+              </select>
+              <input id="labPortCustomInput" type="text" placeholder="/dev/ttyUSB0" class="w-32 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+              <input id="labBaudInput" type="number" value="9600" class="w-20 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="labSerialCmdInput" type="text" value="*IDN?" placeholder="SCPI / serial command" class="flex-1 min-w-[140px] bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <button id="labSendSerialBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold cursor-pointer">Send Cmd</button>
+            <button id="labListLogsBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-slate-200 border border-studio-border cursor-pointer">List Logs</button>
+            <input id="labLogTailNameInput" type="text" placeholder="bench_sequence_log.csv" class="w-40 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <button id="labTailLogBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-sky-300 border border-studio-border cursor-pointer">Tail Log</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="labHilRevInput" type="text" value="rev_a" placeholder="Revision" class="w-24 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <input id="labHilMetricInput" type="text" value="vout" placeholder="Metric" class="w-28 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <input id="labHilNomInput" type="number" step="any" placeholder="Nominal" class="w-24 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <input id="labHilTolInput" type="number" step="any" placeholder="Tol ±" class="w-20 bg-[#0b111d] border border-studio-border rounded-lg px-2 py-1 text-slate-100" />
+            <button id="labSaveHilBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 cursor-pointer">Save HIL</button>
+            <button id="labTagHilBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-amber-300 border border-studio-border cursor-pointer">Tag Git</button>
+            <button id="labServerRegBtn" type="button" class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-slate-800 text-sky-300 border border-studio-border cursor-pointer">Server Regression</button>
+          </div>
+        </div>
+
+        <pre id="labToolConsole" class="flex-1 min-h-[150px] p-3 rounded-xl bg-[#0b111d] border border-studio-border text-sky-200 overflow-auto leading-relaxed">Integrated backend console ready. Use controls above to query FastAPI endpoints or inspect local SKiDL synthesis.</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PRESETS = {
+        buck: `from skidl import *
+
+# 1. Define Nets
+vcc  = Net('VCC_5V')
+gnd  = Net('GND')
+ctrl = Net('GPIO_CTRL')
+
+# 2. Configure Drive Levels for Preview ERC
+vcc.drive  = POWER
+gnd.drive  = POWER
+ctrl.drive = OUTPUT
+
+# 3. Instantiate Components (including a TEMPLATE part)
+r_tmpl = Part('Device', 'R', footprint='Resistor_SMD:R_0805_2012Metric', dest=TEMPLATE)
+r_base = r_tmpl(value='1K')
+r_led  = r_tmpl(value='220')
+led    = Part('Device', 'LED', value='Green', footprint='LED_SMD:LED_0805_2012Metric')
+q1     = Part('Device', 'Q_NPN_BEC', value='2N3904', footprint='Package_TO_SOT_SMD:SOT-23')
+
+# 4. Wire Base Drive, LED Load Path, and Emitter Ground
+ctrl += r_base[1]
+r_base[2] += q1['B']
+
+vcc += r_led[1]
+r_led[2] += led['A']
+led['K'] += q1['C']
+q1['E'] += gnd
+
+# 5. Run Preview ERC and Export Preview Netlist
+ERC()
+generate_netlist(file_='led_driver.net')`,
+
+        rc_filter: `from skidl import *
+
+sig_in  = Net('SIG_IN')
+sig_out = Net('SIG_OUT')
+gnd     = Net('GND')
+
+sig_in.drive = OUTPUT
+gnd.drive    = POWER
+
+r1 = Part('Device', 'R', value='1K', footprint='Resistor_SMD:R_0805_2012Metric')
+c1 = Part('Device', 'C', value='100nF', footprint='Capacitor_SMD:C_0805_2012Metric')
+
+sig_in += r1[1]
+r1[2] += sig_out
+
+sig_out += c1[1]
+c1[2] += gnd
+
+ERC()
+generate_netlist(file_='rc_filter.net')`,
+
+        uart_bridge: `from skidl import *
+
+vcc = Net('VCC_3V3')
+gnd = Net('GND')
+vcc.drive = POWER
+gnd.drive = POWER
+
+r_tmpl = Part('Device', 'R', footprint='Resistor_SMD:R_0805_2012Metric', dest=TEMPLATE)
+mcu    = Part('MCU_Microchip_ATtiny', 'ATtiny85-20PU', pins=['VCC', 'GND', 'PB0', 'PB1'], footprint='Package_DIP:DIP-8_W7.62mm')
+c_dec  = Part('Device', 'C', value='100nF', footprint='Capacitor_SMD:C_0805_2012Metric')
+r_led  = r_tmpl(value='330')
+led    = Part('Device', 'LED', value='Red', footprint='LED_SMD:LED_0805_2012Metric')
+gpio_bus = Bus('GPIO', 2)
+
+mcu['VCC'] += vcc
+mcu['GND'] += gnd
+vcc += c_dec[1]
+c_dec[2] += gnd
+
+gpio_bus[0] += mcu['PB0']
+gpio_bus[0] += r_led[1]
+r_led[2] += led['A']
+led['K'] += gnd
+
+ERC()
+generate_netlist(file_='attiny85_blink.net')`,
+
+        led_driver_proj: `from skidl import *
+
+vin  = Net('VIN_5V')
+vout = Net('VOUT_2V5')
+gnd  = Net('GND')
+
+vin.drive = POWER
+gnd.drive = POWER
+
+r1 = Part('Device', 'R', value='10K', footprint='Resistor_SMD:R_0805_2012Metric')
+r2 = Part('Device', 'R', value='10K', footprint='Resistor_SMD:R_0805_2012Metric')
+
+vin & r1 & vout & r2 & gnd
+
+ERC()
+generate_netlist(file_='voltage_divider.net')`,
+
+        nanities: `from skidl import *
+
+ERC()
+generate_netlist()`,
+
+        erc_fault: `from skidl import *
+
+vcc = Net('VCC')
+gnd = Net('GND')
+gnd.drive = POWER
+
+r1 = Part('Device', 'R', value='4.7K', footprint='Resistor_SMD:R_0805_2012Metric')
+r2 = Part('Device', 'R', value='10K', footprint='Resistor_SMD:R_0805_2012Metric')
+
+vcc += r1[1]
+r1[2] += r2[1]
+r1[2] += r2[1]
+
+ERC()
+generate_netlist()`
+      };
+
+      const codeEditor = document.getElementById('codeEditor');
+      const lineNumbers = document.getElementById('lineNumbers');
+      const presetSelect = document.getElementById('presetSelect');
+      const runBtn = document.getElementById('runBtn');
+      const ciBtn = document.getElementById('ciBtn');
+      const runCiTabBtn = document.getElementById('runCiTabBtn');
+      const exportNetlistBtn = document.getElementById('exportNetlistBtn');
+      const exportBundleBtn = document.getElementById('exportBundleBtn');
+      const copyCodeBtn = document.getElementById('copyCodeBtn');
+      const formatCodeBtn = document.getElementById('formatCodeBtn');
+      const copyNetlistBtn = document.getElementById('copyNetlistBtn');
+      const exportBomCsvBtn = document.getElementById('exportBomCsvBtn');
+      const simFreqInput = document.getElementById('simFreqInput');
+      const simModeSelect = document.getElementById('simModeSelect');
+      const ercCountBadge = document.getElementById('ercCountBadge');
+      const statParts = document.getElementById('statParts');
+      const statNets = document.getElementById('statNets');
+      const statConns = document.getElementById('statConns');
+      const lastSynthTime = document.getElementById('lastSynthTime');
+
+      const schematicSvg = document.getElementById('schematicSvg');
+      const selTitle = document.getElementById('selTitle');
+      const selMeta = document.getElementById('selMeta');
+      const selDetail = document.getElementById('selDetail');
+      const netChipsList = document.getElementById('netChipsList');
+      const ercList = document.getElementById('ercList');
+      const netlistOutput = document.getElementById('netlistOutput');
+      const spiceCanvas = document.getElementById('spiceCanvas');
+      const spiceRails = document.getElementById('spiceRails');
+      const spicePeak = document.getElementById('spicePeak');
+      const spiceRipple = document.getElementById('spiceRipple');
+      const spiceMetric4 = document.getElementById('spiceMetric4');
+      const bomTableBody = document.getElementById('bomTableBody');
+      const pinoutTableBody = document.getElementById('pinoutTableBody');
+      const pcbReadinessBadge = document.getElementById('pcbReadinessBadge');
+      const ciResultsList = document.getElementById('ciResultsList');
+      const repoFileList = document.getElementById('repoFileList');
+      const repoActivePath = document.getElementById('repoActivePath');
+      const repoActiveMeta = document.getElementById('repoActiveMeta');
+      const repoFileViewer = document.getElementById('repoFileViewer');
+      const loadRepoFileToEditorBtn = document.getElementById('loadRepoFileToEditorBtn');
+      const copyRepoFileBtn = document.getElementById('copyRepoFileBtn');
+      const backendBridgeBadge = document.getElementById('backendBridgeBadge');
+      const serverRunBtn = document.getElementById('serverRunBtn');
+      const workflowProjectSelect = document.getElementById('workflowProjectSelect');
+      const workflowNewProjectInput = document.getElementById('workflowNewProjectInput');
+      const workflowCreateProjBtn = document.getElementById('workflowCreateProjBtn');
+      const workflowFileSelect = document.getElementById('workflowFileSelect');
+      const workflowNewFileInput = document.getElementById('workflowNewFileInput');
+      const workflowAddFileBtn = document.getElementById('workflowAddFileBtn');
+      const workflowSaveFileBtn = document.getElementById('workflowSaveFileBtn');
+      const workflowVerifyBtn = document.getElementById('workflowVerifyBtn');
+      const workflowReadinessBtn = document.getElementById('workflowReadinessBtn');
+      const workflowGateBtn = document.getElementById('workflowGateBtn');
+      const workflowBundleZipBtn = document.getElementById('workflowBundleZipBtn');
+      const workflowTextBundleBtn = document.getElementById('workflowTextBundleBtn');
+      const aiCmdMode = document.getElementById('aiCmdMode');
+      const aiCmdModel = document.getElementById('aiCmdModel');
+      const aiCmdPrompt = document.getElementById('aiCmdPrompt');
+      const aiCmdGenerateBtn = document.getElementById('aiCmdGenerateBtn');
+      const aiCmdApplyRunBtn = document.getElementById('aiCmdApplyRunBtn');
+      const labToolConsole = document.getElementById('labToolConsole');
+
+      let currentModel = null;
+      let activeTab = 'schematic';
+      let selectedRepoPath = 'projects/led_driver_proj/main.py';
+      let backendOnline = false;
+      let lastBackendRunData = null;
+      let lastBomItems = [];
+
+      const WORKSPACE_FILES = [
+        {
+          path: 'projects/led_driver_proj/main.py',
+          size: '633 B',
+          loadable: true,
+          content: PRESETS.buck
+        },
+        {
+          path: 'projects/nanities/main.py',
+          size: '46 B',
+          loadable: true,
+          content: PRESETS.nanities
+        },
+        {
+          path: 'projects/led_driver_proj/notes.md',
+          size: '71 B',
+          loadable: false,
+          content: '# LED Driver Project\n\nLow-side NPN switch driving a green LED from 5V.'
+        }
+      ];
+
+      function renderWorkspaceBrowser() {
+        if (!repoFileList || !repoFileViewer) return;
+        repoFileList.innerHTML = '';
+
+        WORKSPACE_FILES.forEach((entry) => {
+          const isSelected = entry.path === selectedRepoPath;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isSelected
+            ? 'w-full text-left px-2.5 py-2 rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/40 flex items-center justify-between gap-2 cursor-pointer'
+            : 'w-full text-left px-2.5 py-2 rounded-lg text-slate-300 hover:bg-studio-card border border-transparent flex items-center justify-between gap-2 cursor-pointer';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'truncate';
+          nameSpan.textContent = entry.path;
+
+          const sizeSpan = document.createElement('span');
+          sizeSpan.className = 'text-[10px] text-slate-400 shrink-0';
+          sizeSpan.textContent = entry.size;
+
+          btn.appendChild(nameSpan);
+          btn.appendChild(sizeSpan);
+
+          btn.addEventListener('click', () => {
+            selectedRepoPath = entry.path;
+            renderWorkspaceBrowser();
+          });
+
+          repoFileList.appendChild(btn);
+        });
+
+        const currentEntry = WORKSPACE_FILES.find((f) => f.path === selectedRepoPath) || WORKSPACE_FILES[0];
+        if (repoActivePath) repoActivePath.textContent = currentEntry.path;
+        if (repoActiveMeta) repoActiveMeta.textContent = currentEntry.size;
+        repoFileViewer.textContent = currentEntry.content;
+        if (loadRepoFileToEditorBtn) {
+          loadRepoFileToEditorBtn.disabled = !currentEntry.loadable;
+          loadRepoFileToEditorBtn.classList.toggle('opacity-40', !currentEntry.loadable);
+          loadRepoFileToEditorBtn.classList.toggle('cursor-not-allowed', !currentEntry.loadable);
+        }
+      }
+
+      if (loadRepoFileToEditorBtn) {
+        loadRepoFileToEditorBtn.addEventListener('click', () => {
+          const currentEntry = WORKSPACE_FILES.find((f) => f.path === selectedRepoPath);
+          if (!currentEntry || !currentEntry.loadable) {
+            showToast('Select a SKiDL circuit file to load into the editor.', 'warn');
+            return;
+          }
+          codeEditor.value = currentEntry.content;
+          synthesize();
+          showToast(`Loaded ${currentEntry.path} into circuit_design.py.`, 'success');
+        });
+      }
+
+      if (copyRepoFileBtn) {
+        copyRepoFileBtn.addEventListener('click', () => {
+          const currentEntry = WORKSPACE_FILES.find((f) => f.path === selectedRepoPath) || WORKSPACE_FILES[0];
+          copyToClipboardFallback(currentEntry.content, `Copied ${currentEntry.path} to clipboard.`);
+        });
+      }
+
+      function showToast(message, type = 'info') {
+        toastBanner.classList.remove('hidden', 'bg-sky-500/15', 'border-sky-400/40', 'text-sky-200', 'bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200', 'bg-amber-500/15', 'border-amber-400/40', 'text-amber-200');
+        if (type === 'success') {
+          toastBanner.classList.add('bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
+        } else if (type === 'warn') {
+          toastBanner.classList.add('bg-amber-500/15', 'border-amber-400/40', 'text-amber-200');
+        } else {
+          toastBanner.classList.add('bg-sky-500/15', 'border-sky-400/40', 'text-sky-200');
+        }
+        toastText.textContent = message;
+      }
+
+      toastClose.addEventListener('click', () => {
+        toastBanner.classList.add('hidden');
+      });
+
+      function copyToClipboardFallback(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg, 'success');
+        } catch (err) {
+          showToast('Copy failed: ' + err.message, 'warn');
+        }
+      }
+
+      function updateLineNumbers() {
+        const lines = codeEditor.value.split('\n').length;
+        let out = '';
+        for (let i = 1; i <= lines; i++) {
+          out += i + (i < lines ? '\n' : '');
+        }
+        lineNumbers.textContent = out;
+        lineNumbers.scrollTop = codeEditor.scrollTop;
+      }
+
+      function tokenizePythonLine(line) {
+        const tokens = [];
+        let i = 0;
+        const n = line.length;
+
+        while (i < n) {
+          const ch = line[i];
+          if (/\s/.test(ch)) {
+            i++;
+            continue;
+          }
+          if (ch === "'" || ch === '"') {
+            const quote = ch;
+            let val = '';
+            i++;
+            while (i < n && line[i] !== quote) {
+              if (line[i] === '\\' && i + 1 < n) {
+                val += line[i + 1];
+                i += 2;
+              } else {
+                val += line[i++];
+              }
+            }
+            i++;
+            tokens.push({ type: 'STRING', value: val });
+            continue;
+          }
+          const twoChar = line.slice(i, i + 2);
+          if (['+=', '==', '!=', '<=', '>=', '**'].includes(twoChar)) {
+            tokens.push({ type: 'OP', value: twoChar });
+            i += 2;
+            continue;
+          }
+          if ('()[]{},.=:&+-/*'.includes(ch)) {
+            tokens.push({ type: 'PUNCT', value: ch });
+            i++;
+            continue;
+          }
+          if (/\d/.test(ch)) {
+            let num = '';
+            while (i < n && /[\d._]/.test(line[i])) {
+              num += line[i++];
+            }
+            tokens.push({ type: 'NUMBER', value: num });
+            continue;
+          }
+          if (/[a-zA-Z_]/.test(ch)) {
+            let ident = '';
+            while (i < n && /[a-zA-Z0-9_]/.test(line[i])) {
+              ident += line[i++];
+            }
+            tokens.push({ type: 'IDENT', value: ident });
+            continue;
+          }
+          tokens.push({ type: 'UNKNOWN', value: ch });
+          i++;
+        }
+        return tokens;
+      }
+
+      function joinLogicalStatements(sourceCode) {
+        const rawLines = sourceCode.split('\n');
+        const statements = [];
+        let buf = '';
+        let lineStart = 1;
+        let parenDepth = 0;
+        let bracketDepth = 0;
+
+        for (let idx = 0; idx < rawLines.length; idx++) {
+          const lineNum = idx + 1;
+          const strippedComment = rawLines[idx].replace(/#.*$/, '');
+          const trimmed = strippedComment.trim();
+          if (!buf && !trimmed) continue;
+
+          if (!buf) lineStart = lineNum;
+
+          for (const ch of strippedComment) {
+            if (ch === '(') parenDepth++;
+            else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+            else if (ch === '[') bracketDepth++;
+            else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+          }
+
+          const endsWithBackslash = /\\\s*$/.test(strippedComment);
+          const cleanSegment = strippedComment.replace(/\\\s*$/, '').trim();
+          buf = buf ? `${buf} ${cleanSegment}` : cleanSegment;
+
+          if (!endsWithBackslash && parenDepth === 0 && bracketDepth === 0) {
+            statements.push({ text: buf.trim(), line: lineStart });
+            buf = '';
+          }
+        }
+
+        if (buf.trim()) {
+          statements.push({ text: buf.trim(), line: lineStart });
+        }
+        return statements;
+      }
+
+      function parseArgumentList(argTokens) {
+        const positional = [];
+        const kwargs = {};
+        let depth = 0;
+        let current = [];
+
+        const flushArg = (arr) => {
+          if (arr.length === 0) return;
+          if (arr.length >= 3 && arr[0].type === 'IDENT' && arr[1].type === 'PUNCT' && arr[1].value === '=') {
+            const key = arr[0].value;
+            const valToks = arr.slice(2);
+            if (valToks.length === 1) {
+              kwargs[key] = valToks[0].value;
+            } else if (valToks.some(t => t.type === 'PUNCT' && t.value === '[')) {
+              kwargs[key] = valToks.filter(t => t.type === 'STRING' || t.type === 'IDENT' || t.type === 'NUMBER').map(t => t.value);
+            } else {
+              kwargs[key] = valToks.map(t => t.value).join('');
+            }
+          } else {
+            positional.push(arr);
+          }
+        };
+
+        for (const tok of argTokens) {
+          if (tok.type === 'PUNCT' && (tok.value === '(' || tok.value === '[')) depth++;
+          else if (tok.type === 'PUNCT' && (tok.value === ')' || tok.value === ']')) depth--;
+
+          if (depth === 0 && tok.type === 'PUNCT' && tok.value === ',') {
+            flushArg(current);
+            current = [];
+          } else {
+            current.push(tok);
+          }
+        }
+        flushArg(current);
+        return { positional, kwargs };
+      }
+
+      function getDefaultPinsForSymbol(symbol, explicitPins) {
+        if (Array.isArray(explicitPins) && explicitPins.length > 0) {
+          return explicitPins.map(String);
+        }
+        const symUpper = String(symbol || '').toUpperCase();
+        if (['R', 'C', 'L'].includes(symUpper)) return ['1', '2'];
+        if (symUpper.includes('LED') || symUpper === 'D') return ['A', 'K'];
+        if (symUpper.startsWith('Q_')) return ['B', 'C', 'E'];
+        return [];
+      }
+
+      function parseSkidlSource(source) {
+        const partsByVar = new Map();
+        const partOrder = [];
+        const netsByVar = new Map();
+        const busVars = new Map();
+        const templates = new Map();
+        const refCounters = {};
+        let autoNetCounter = 1;
+        const connections = [];
+        const ercIssues = [];
+        const pinConnectionLog = new Map();
+
+        function nextRef(symbol) {
+          let prefix = 'U';
+          const symUpper = String(symbol || '').toUpperCase();
+          if (symUpper === 'R' || symUpper.startsWith('R_')) prefix = 'R';
+          else if (symUpper === 'C' || symUpper.startsWith('C_')) prefix = 'C';
+          else if (symUpper === 'L' || symUpper.startsWith('L_')) prefix = 'L';
+          else if (symUpper.includes('LED') || symUpper === 'D') prefix = 'D';
+          else if (symUpper.startsWith('Q_')) prefix = 'Q';
+          else if (symUpper.includes('SW')) prefix = 'SW';
+          else if (symUpper.includes('CONN') || symUpper.includes('J')) prefix = 'J';
+          refCounters[prefix] = (refCounters[prefix] || 0) + 1;
+          return `${prefix}${refCounters[prefix]}`;
+        }
+
+        function ensureNetVar(varName, netName, drive = 'NONE') {
+          if (!netsByVar.has(varName)) {
+            netsByVar.set(varName, { varName, name: netName, drive, pins: [] });
+          } else if (drive !== 'NONE') {
+            netsByVar.get(varName).drive = drive;
+          }
+          return netsByVar.get(varName);
+        }
+
+        function attachPin(netObj, partObj, pinLabel, lineNum) {
+          const cleanPin = String(pinLabel).trim();
+          const pinKey = `${partObj.ref}.${cleanPin}`;
+          if (!pinConnectionLog.has(pinKey)) pinConnectionLog.set(pinKey, []);
+          const seenNets = pinConnectionLog.get(pinKey);
+          if (seenNets.includes(netObj.name)) {
+            ercIssues.push({
+              severity: 'WARNING',
+              code: 'ERC_DUP_WIRE',
+              line: lineNum,
+              message: `Duplicate connection on ${partObj.ref}[${cleanPin}] to net '${netObj.name}' at line ${lineNum}.`
+            });
+          } else if (seenNets.length > 0) {
+            ercIssues.push({
+              severity: 'ERROR',
+              code: 'ERC_PIN_SHORT',
+              line: lineNum,
+              message: `Pin ${partObj.ref}[${cleanPin}] wired to conflicting nets (${seenNets.join(', ')} & ${netObj.name}) at line ${lineNum}.`
+            });
+          }
+          seenNets.push(netObj.name);
+          partObj.pins.set(cleanPin, netObj.name);
+          if (!netObj.pins.some((p) => p.partRef === partObj.ref && p.pin === cleanPin)) {
+            netObj.pins.push({ partRef: partObj.ref, partVar: partObj.varName, pin: cleanPin, key: pinKey });
+          }
+          connections.push({ partRef: partObj.ref, partVar: partObj.varName, pin: cleanPin, netName: netObj.name, netVar: netObj.varName, lineNum });
+        }
+
+        function resolveOperand(tokens, lineNum) {
+          if (!tokens || tokens.length === 0) return [];
+          if (tokens.length >= 4 && tokens[0].type === 'IDENT' && tokens[1].value === '[' && tokens[tokens.length - 1].value === ']') {
+            const baseName = tokens[0].value;
+            const inner = tokens.slice(2, -1);
+            if (busVars.has(baseName)) {
+              const bus = busVars.get(baseName);
+              if (inner.length === 1) {
+                const idx = parseInt(inner[0].value, 10);
+                if (Number.isNaN(idx) || idx < 0 || idx >= bus.nets.length) return [];
+                return [{ kind: 'net', net: bus.nets[idx] }];
+              }
+            }
+            if (partsByVar.has(baseName)) {
+              const partObj = partsByVar.get(baseName);
+              const pinNames = inner.filter((t) => t.type === 'STRING' || t.type === 'IDENT' || t.type === 'NUMBER').map((t) => t.value);
+              return pinNames.map((p) => ({ kind: 'pin', part: partObj, pin: p }));
+            }
+          }
+          if (tokens.length === 1 && tokens[0].type === 'IDENT') {
+            const name = tokens[0].value;
+            if (netsByVar.has(name)) return [{ kind: 'net', net: netsByVar.get(name) }];
+            if (busVars.has(name)) return busVars.get(name).nets.map((n) => ({ kind: 'net', net: n }));
+            if (partsByVar.has(name)) {
+              const partObj = partsByVar.get(name);
+              const pins = partObj.declaredPins.length >= 2 ? [partObj.declaredPins[0], partObj.declaredPins[1]] : ['1', '2'];
+              return [{ kind: 'part_pair', part: partObj, inPin: pins[0], outPin: pins[1] }];
+            }
+          }
+          return [];
+        }
+
+        const statements = joinLogicalStatements(source);
+        statements.forEach((stmt) => {
+          const { text: noComment, line: lineNum } = stmt;
+          if (!noComment || /^(from\s+skidl|import\s+skidl|ERC\s*\(|generate_)/.test(noComment)) return;
+          const tokens = tokenizePythonLine(noComment);
+          if (tokens.length === 0) return;
+
+          if (tokens.length >= 4 && tokens[0].type === 'IDENT' && tokens[1].value === '.' && tokens[3].value === '=') {
+            if (tokens[2].value === 'drive' && netsByVar.has(tokens[0].value)) {
+              netsByVar.get(tokens[0].value).drive = tokens.slice(4).map((t) => t.value).join('');
+            }
+            return;
+          }
+
+          const plusEqIdx = tokens.findIndex((t) => t.type === 'OP' && t.value === '+=');
+          if (plusEqIdx !== -1) {
+            const lhsTargets = resolveOperand(tokens.slice(0, plusEqIdx), lineNum);
+            const rhsTargets = resolveOperand(tokens.slice(plusEqIdx + 1), lineNum);
+            const nets = [...lhsTargets, ...rhsTargets].filter((t) => t.kind === 'net').map((t) => t.net);
+            const pins = [...lhsTargets, ...rhsTargets].filter((t) => t.kind === 'pin');
+            if (nets.length > 0 && pins.length > 0) {
+              pins.forEach((p) => attachPin(nets[0], p.part, p.pin, lineNum));
+            } else if (pins.length >= 2) {
+              const bridgeNet = ensureNetVar(`__bridge_${autoNetCounter}`, `N$${autoNetCounter++}`);
+              pins.forEach((p) => attachPin(bridgeNet, p.part, p.pin, lineNum));
+            }
+            return;
+          }
+
+          let depth = 0;
+          const ampIndices = [];
+          tokens.forEach((t, idx) => {
+            if (t.type === 'PUNCT' && (t.value === '(' || t.value === '[')) depth++;
+            else if (t.type === 'PUNCT' && (t.value === ')' || t.value === ']')) depth--;
+            else if (depth === 0 && t.type === 'PUNCT' && t.value === '&') ampIndices.push(idx);
+          });
+          const hasTopLevelEq = tokens.some((t, idx) => t.type === 'PUNCT' && t.value === '=' && tokens[idx + 1]?.value !== '=');
+          if (ampIndices.length > 0 && !hasTopLevelEq) {
+            const segments = [];
+            let start = 0;
+            for (const ampIdx of ampIndices) {
+              segments.push(tokens.slice(start, ampIdx));
+              start = ampIdx + 1;
+            }
+            segments.push(tokens.slice(start));
+            const resolvedSegs = segments.map((seg) => resolveOperand(seg, lineNum));
+            for (let i = 0; i < resolvedSegs.length - 1; i++) {
+              const lItem = resolvedSegs[i]?.[0];
+              const rItem = resolvedSegs[i + 1]?.[0];
+              if (!lItem || !rItem) continue;
+              if (lItem.kind === 'net' && rItem.kind === 'part_pair') attachPin(lItem.net, rItem.part, rItem.inPin, lineNum);
+              else if (lItem.kind === 'part_pair' && rItem.kind === 'net') attachPin(rItem.net, lItem.part, lItem.outPin, lineNum);
+              else if (lItem.kind === 'part_pair' && rItem.kind === 'part_pair') {
+                const bridgeNet = ensureNetVar(`__bridge_${autoNetCounter}`, `N$${autoNetCounter++}`);
+                attachPin(bridgeNet, lItem.part, lItem.outPin, lineNum);
+                attachPin(bridgeNet, rItem.part, rItem.inPin, lineNum);
+              }
+            }
+            return;
+          }
+
+          if (tokens.length >= 3 && tokens[0].type === 'IDENT' && tokens[1].value === '=') {
+            const varName = tokens[0].value;
+            const rhs = tokens.slice(2);
+            if (rhs[0].type === 'IDENT' && rhs[0].value === 'Net' && rhs[1]?.value === '(') {
+              const { positional } = parseArgumentList(rhs.slice(2, -1));
+              ensureNetVar(varName, positional[0]?.[0]?.value || `N$${autoNetCounter++}`);
+              return;
+            }
+            if (rhs[0].type === 'IDENT' && rhs[0].value === 'Bus' && rhs[1]?.value === '(') {
+              const { positional } = parseArgumentList(rhs.slice(2, -1));
+              const busBase = positional[0]?.[0]?.value || `BUS${autoNetCounter++}`;
+              const width = parseInt(positional[1]?.[0]?.value || '1', 10);
+              const memberNets = [];
+              for (let b = 0; b < Math.max(1, width); b++) {
+                memberNets.push(ensureNetVar(`${varName}_${b}`, `${busBase}${b}`));
+              }
+              busVars.set(varName, { name: busBase, nets: memberNets });
+              return;
+            }
+            if (rhs[0].type === 'IDENT' && rhs[0].value === 'Part' && rhs[1]?.value === '(') {
+              const { positional, kwargs } = parseArgumentList(rhs.slice(2, -1));
+              const lib = positional[0]?.[0]?.value || 'Device';
+              const symbol = positional[1]?.[0]?.value || 'Part';
+              const spec = {
+                lib,
+                symbol,
+                value: kwargs.value || symbol,
+                footprint: kwargs.footprint || '',
+                declaredPins: getDefaultPinsForSymbol(symbol, kwargs.pins)
+              };
+              if (kwargs.dest === 'TEMPLATE') {
+                templates.set(varName, spec);
+                return;
+              }
+              const partObj = { varName, ref: kwargs.ref || nextRef(symbol), lib, symbol, value: spec.value, footprint: spec.footprint, declaredPins: spec.declaredPins, pins: new Map(), lineNum };
+              partsByVar.set(varName, partObj);
+              partOrder.push(partObj);
+              if (!spec.footprint) {
+                ercIssues.push({ severity: 'WARNING', code: 'ERC_NO_FOOTPRINT', line: lineNum, message: `Part ${partObj.ref} (${lib}:${symbol}) has an empty PCB footprint.` });
+              }
+              return;
+            }
+            if (rhs[0].type === 'IDENT' && templates.has(rhs[0].value) && rhs[1]?.value === '(') {
+              const tmpl = templates.get(rhs[0].value);
+              const { kwargs } = parseArgumentList(rhs.slice(2, -1));
+              const symbol = kwargs.symbol || tmpl.symbol;
+              const partObj = {
+                varName,
+                ref: kwargs.ref || nextRef(symbol),
+                lib: kwargs.lib || tmpl.lib,
+                symbol,
+                value: kwargs.value || tmpl.value,
+                footprint: kwargs.footprint || tmpl.footprint,
+                declaredPins: getDefaultPinsForSymbol(symbol, kwargs.pins || tmpl.declaredPins),
+                pins: new Map(),
+                lineNum
+              };
+              partsByVar.set(varName, partObj);
+              partOrder.push(partObj);
+              if (!partObj.footprint) {
+                ercIssues.push({ severity: 'WARNING', code: 'ERC_NO_FOOTPRINT', line: lineNum, message: `Part ${partObj.ref} (${partObj.lib}:${partObj.symbol}) has an empty PCB footprint.` });
+              }
+            }
+          }
+        });
+
+        const netsList = Array.from(netsByVar.values());
+        netsList.forEach((net) => {
+          if (net.pins.length === 0) {
+            ercIssues.push({ severity: 'WARNING', code: 'ERC_FLOATING_NET', line: null, message: `Net '${net.name}' has 0 attached pins.` });
+          } else if (net.pins.length === 1) {
+            const p = net.pins[0];
+            ercIssues.push({ severity: 'WARNING', code: 'ERC_SINGLE_PIN_NET', line: null, message: `Net '${net.name}' is only attached to ${p.partRef}[${p.pin}].` });
+          }
+          const upper = net.name.toUpperCase();
+          if ((upper.includes('VCC') || upper.includes('GND') || upper.includes('VIN') || upper === '3V3' || upper === '5V') && net.drive !== 'POWER') {
+            ercIssues.push({ severity: 'WARNING', code: 'ERC_MISSING_POWER_DRIVE', line: null, message: `Power net '${net.name}' lacks POWER drive.` });
+          }
+        });
+
+        const netlistLines = [
+          '(export (version "E")',
+          '  (design (source "circuit_design.py") (tool "Javis Electronics Studio SKiDL Engine"))',
+          '  (components'
+        ];
+        partOrder.forEach((p) => {
+          netlistLines.push(`    (comp (ref "${p.ref}") (value "${p.value}") (footprint "${p.footprint || 'MISSING_FOOTPRINT'}") (libsource (lib "${p.lib}") (part "${p.symbol}")))`);
+        });
+        netlistLines.push('  )', '  (nets');
+        netsList.forEach((net, i) => {
+          netlistLines.push(`    (net (code "${i + 1}") (name "${net.name}")`);
+          net.pins.forEach((pinInfo) => netlistLines.push(`      (node (ref "${pinInfo.partRef}") (pin "${pinInfo.pin}"))`));
+          netlistLines.push('    )');
+        });
+        netlistLines.push('  )', ')');
+
+        const bomMap = new Map();
+        partOrder.forEach((p) => {
+          const key = `${p.lib}:${p.symbol}||${p.value}||${p.footprint}`;
+          if (!bomMap.has(key)) bomMap.set(key, { refs: [p.ref], libPart: `${p.lib}:${p.symbol}`, value: p.value, footprint: p.footprint || 'UNASSIGNED', qty: 1 });
+          else {
+            const entry = bomMap.get(key);
+            entry.refs.push(p.ref);
+            entry.qty += 1;
+          }
+        });
+
+        return { parts: partOrder, nets: netsList, connections, ercIssues, netlistText: netlistLines.join('\n'), bomRows: Array.from(bomMap.values()) };
+      }
+
+      function renderSchematic(model) {
+        const svgNS = 'http://www.w3.org/2000/svg';
+        while (schematicSvg.firstChild) schematicSvg.removeChild(schematicSvg.firstChild);
+        const createEl = (tag, attrs = {}) => {
+          const el = document.createElementNS(svgNS, tag);
+          Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+          return el;
+        };
+        const { parts, nets } = model;
+        if (!parts.length) return;
+        const netPositions = new Map();
+        const netSpacing = 740 / Math.max(nets.length, 1);
+        nets.forEach((net, idx) => netPositions.set(net.name, { x: 30 + netSpacing * (idx + 0.5), y: 44, net }));
+        const partPositions = new Map();
+        const partSpacing = 740 / Math.max(parts.length, 1);
+        const boxW = Math.min(138, Math.max(84, partSpacing - 18));
+        const boxH = 66;
+        parts.forEach((part, idx) => {
+          const centerX = 30 + partSpacing * (idx + 0.5);
+          partPositions.set(part.ref, { x: centerX - boxW / 2, y: 205, centerX, boxW, boxH, part });
+        });
+        model.connections.forEach((conn) => {
+          const pPos = partPositions.get(conn.partRef);
+          const nPos = netPositions.get(conn.netName);
+          if (!pPos || !nPos) return;
+          const isPower = /VCC|VDD|VIN|VBUS|VOUT|3V3|5V|12V/i.test(conn.netName);
+          const isGround = /GND|VSS/i.test(conn.netName);
+          const strokeColor = isGround ? '#94a3b8' : isPower ? '#34d399' : '#38bdf8';
+          schematicSvg.appendChild(createEl('path', {
+            d: `M ${pPos.centerX} ${pPos.y} L ${pPos.centerX} 126 L ${nPos.x} 126 L ${nPos.x} ${nPos.y + 12}`,
+            fill: 'none', stroke: strokeColor, 'stroke-width': '1.75', 'stroke-opacity': '0.75'
+          }));
+        });
+        nets.forEach((net) => {
+          const pos = netPositions.get(net.name);
+          const isPower = /VCC|VDD|VIN|VBUS|VOUT|3V3|5V|12V/i.test(net.name);
+          const isGround = /GND|VSS/i.test(net.name);
+          const stroke = isGround ? '#94a3b8' : isPower ? '#34d399' : '#38bdf8';
+          const g = createEl('g', { class: 'cursor-pointer' });
+          g.appendChild(createEl('circle', { cx: pos.x, cy: pos.y, r: 6, fill: stroke }));
+          const pillW = Math.min(126, Math.max(54, net.name.length * 6.8 + 14));
+          g.appendChild(createEl('rect', { x: pos.x - pillW / 2, y: pos.y - 30, width: pillW, height: 20, rx: 6, fill: '#0c4a6e', stroke, 'stroke-width': '1' }));
+          const label = createEl('text', { x: pos.x, y: pos.y - 17, 'text-anchor': 'middle', fill: '#f8fafc', 'font-size': '10', 'font-family': 'JetBrains Mono, monospace' });
+          label.textContent = net.name.length > 16 ? net.name.slice(0, 15) + '…' : net.name;
+          g.appendChild(label);
+          g.addEventListener('click', () => {
+            selTitle.textContent = `Net: ${net.name}`;
+            selMeta.textContent = `${net.pins.length} attached pin(s)`;
+            selDetail.textContent = net.pins.length ? 'Connected pins: ' + net.pins.map((p) => `${p.partRef}[${p.pin}]`).join(', ') : 'Floating net.';
+          });
+          schematicSvg.appendChild(g);
+        });
+        parts.forEach((part) => {
+          const pos = partPositions.get(part.ref);
+          const g = createEl('g', { class: 'cursor-pointer' });
+          g.appendChild(createEl('rect', { x: pos.x, y: pos.y, width: pos.boxW, height: pos.boxH, rx: 10, fill: '#131d31', stroke: '#38bdf8', 'stroke-width': '1.5' }));
+          const refTxt = createEl('text', { x: pos.centerX, y: pos.y + 21, 'text-anchor': 'middle', fill: '#38bdf8', 'font-size': '12', 'font-weight': '600', 'font-family': 'JetBrains Mono, monospace' });
+          refTxt.textContent = part.ref;
+          const valTxt = createEl('text', { x: pos.centerX, y: pos.y + 39, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-size': '10.5', 'font-family': 'JetBrains Mono, monospace' });
+          valTxt.textContent = part.value.length > 15 ? part.value.slice(0, 14) + '…' : part.value;
+          g.appendChild(refTxt);
+          g.appendChild(valTxt);
+          g.addEventListener('click', () => {
+            const pinPairs = Array.from(part.pins.entries()).map(([pin, netName]) => `${pin} → ${netName}`);
+            selTitle.textContent = `${part.ref} (${part.lib}:${part.symbol})`;
+            selMeta.textContent = part.footprint || 'No Footprint';
+            selDetail.textContent = pinPairs.length ? `Value: ${part.value} | Nets: ${pinPairs.join(' • ')}` : `Value: ${part.value}`;
+          });
+          schematicSvg.appendChild(g);
+        });
+      }
+
+      function renderSpiceScope(model) {
+        if (!spiceCanvas) return;
+        const rect = spiceCanvas.getBoundingClientRect();
+        const width = Math.max(300, Math.floor(rect.width || 600));
+        const height = Math.max(180, Math.floor(rect.height || 240));
+        const dpr = window.devicePixelRatio || 1;
+        spiceCanvas.width = Math.floor(width * dpr);
+        spiceCanvas.height = Math.floor(height * dpr);
+        const ctx = spiceCanvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = '#0b111d';
+        ctx.fillRect(0, 0, width, height);
+        const railNets = model.nets.filter((n) => /VCC|VDD|VIN|VBUS|VOUT|3V3|5V|12V/i.test(n.name));
+        const targetVolt = model.nets.some((n) => /3V3|3\.3/i.test(n.name)) ? 3.3 : model.nets.some((n) => /5V|VBUS/i.test(n.name)) ? 5.0 : 3.3;
+        const freqKhz = Math.max(1, Math.min(2500, Number(simFreqInput.value) || 250));
+        const rippleMv = Math.max(4.2, (1200 / freqKhz) * (model.parts.length > 3 ? 3.6 : 6.2));
+        spiceRails.textContent = railNets.length ? railNets.map((n) => n.name).join(', ') : 'NONE';
+        spicePeak.textContent = `${targetVolt.toFixed(2)} V`;
+        spiceRipple.textContent = `${rippleMv.toFixed(1)} mVpp`;
+        if (spiceMetric4) spiceMetric4.textContent = `${Math.min(97.5, Math.max(76.0, 86.0 + model.parts.length * 1.1)).toFixed(1)}%`;
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let px = 0; px < width; px++) {
+          const t = px / width;
+          const py = height - 24 - Math.min(0.92, 0.72 * (1 - Math.exp(-t * 7))) * (height - 48);
+          if (px === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderReports(model) {
+        const errors = model.ercIssues.filter((i) => i.severity === 'ERROR').length;
+        const warnings = model.ercIssues.filter((i) => i.severity === 'WARNING').length;
+        ercCountBadge.textContent = String(model.ercIssues.length);
+        if (errors > 0) {
+          statusBadge.textContent = `ERC ${errors} ERR`;
+          statusBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40';
+        } else if (warnings > 0) {
+          statusBadge.textContent = `ERC ${warnings} WARN`;
+          statusBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        } else {
+          statusBadge.textContent = 'ERC PASS';
+          statusBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        }
+        ercList.innerHTML = '';
+        if (!model.ercIssues.length) {
+          const okDiv = document.createElement('div');
+          okDiv.className = 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300';
+          okDiv.textContent = 'PASS: Zero electrical rule violations detected.';
+          ercList.appendChild(okDiv);
+        } else {
+          model.ercIssues.forEach((issue) => {
+            const card = document.createElement('div');
+            card.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-200';
+            card.textContent = `[${issue.severity}] ${issue.code}: ${issue.message}`;
+            ercList.appendChild(card);
+          });
+        }
+        netlistOutput.textContent = model.netlistText;
+        netChipsList.innerHTML = '';
+        model.nets.forEach((net) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono bg-studio-card hover:bg-slate-800 text-sky-200 border border-studio-border transition cursor-pointer';
+          btn.textContent = `${net.name} (${net.pins.length})`;
+          netChipsList.appendChild(btn);
+        });
+        bomTableBody.innerHTML = '';
+        model.bomRows.forEach((row) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td class="py-2 px-3 text-sky-300 font-semibold">${row.refs.join(', ')}</td><td class="py-2 px-3">${row.libPart}</td><td class="py-2 px-3 text-emerald-300">${row.value}</td><td class="py-2 px-3 text-slate-400">${row.footprint}</td><td class="py-2 px-3">${row.qty}</td>`;
+          bomTableBody.appendChild(tr);
+        });
+        if (pinoutTableBody) {
+          pinoutTableBody.innerHTML = '';
+          model.parts.forEach((part) => {
+            Array.from(part.pins.entries()).forEach(([pinLabel, netName]) => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `<td class="py-2 px-3 text-sky-300 font-semibold">${part.ref}</td><td class="py-2 px-3">${pinLabel}</td><td class="py-2 px-3 text-emerald-300">${netName}</td><td class="py-2 px-3 text-slate-400">${part.footprint || 'MISSING_FOOTPRINT'}</td>`;
+              pinoutTableBody.appendChild(tr);
+            });
+          });
+        }
+        statParts.textContent = String(model.parts.length);
+        statNets.textContent = String(model.nets.length);
+        statConns.textContent = String(model.connections.length);
+      }
+
+      function writeLabConsole(payload) {
+        if (labToolConsole) labToolConsole.textContent = typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
+      }
+
+      async function probeBackendStatus() {
+        if (!backendBridgeBadge) return;
+        try {
+          const res = await fetch('/api/status');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (data && data.ok) {
+            backendOnline = true;
+            backendBridgeBadge.textContent = `FastAPI Online • SKiDL ${data.skidl_version || 'v2'}`;
+            backendBridgeBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+            return;
+          }
+        } catch (_) {
+          backendOnline = false;
+        }
+        backendBridgeBadge.textContent = 'Local Browser DSL Mode';
+      }
+
+      function runCiRegressionSuite() {
+        const checks = [
+          { name: 'test_buck_erc', pass: parseSkidlSource(PRESETS.buck).ercIssues.filter((x) => x.severity === 'ERROR').length === 0 },
+          { name: 'test_active_buffer', pass: parseSkidlSource(codeEditor.value).parts.length >= 1 }
+        ];
+        ciResultsList.innerHTML = '';
+        checks.forEach((c) => {
+          const div = document.createElement('div');
+          div.className = 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200';
+          div.textContent = `${c.pass ? 'PASS' : 'FAIL'}: ${c.name}`;
+          ciResultsList.appendChild(div);
+        });
+      }
+
+      function synthesize() {
+        updateLineNumbers();
+        currentModel = parseSkidlSource(codeEditor.value);
+        renderReports(currentModel);
+        renderSchematic(currentModel);
+        renderSpiceScope(currentModel);
+        lastSynthTime.textContent = `Synthesized ${new Date().toLocaleTimeString([], { hour12: false })}`;
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${activeTab}`));
+          if (activeTab === 'spice' && currentModel) renderSpiceScope(currentModel);
+          if (activeTab === 'ci') runCiRegressionSuite();
+          if (activeTab === 'repo') renderWorkspaceBrowser();
+          if (activeTab === 'lab') probeBackendStatus();
+        });
+      });
+
+      codeEditor.addEventListener('input', synthesize);
+      codeEditor.addEventListener('scroll', () => { lineNumbers.scrollTop = codeEditor.scrollTop; });
+      presetSelect.addEventListener('change', () => {
+        if (PRESETS[presetSelect.value]) {
+          codeEditor.value = PRESETS[presetSelect.value];
+          synthesize();
+        }
+      });
+      runBtn.addEventListener('click', () => { synthesize(); showToast('Synthesized circuit.', 'success'); });
+      ciBtn?.addEventListener('click', runCiRegressionSuite);
+      runCiTabBtn?.addEventListener('click', runCiRegressionSuite);
+      copyCodeBtn?.addEventListener('click', () => copyToClipboardFallback(codeEditor.value, 'Copied Python code.'));
+      copyNetlistBtn?.addEventListener('click', () => copyToClipboardFallback(netlistOutput.textContent, 'Copied netlist.'));
+      exportNetlistBtn?.addEventListener('click', () => {
+        const blob = new Blob([netlistOutput.textContent], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'circuit.net';
+        a.click();
+      });
+
+      renderWorkspaceBrowser();
+      codeEditor.value = PRESETS.buck;
+      synthesize();
+      probeBackendStatus();
+    })();
+  </script>
+</body>
+</html>

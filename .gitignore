@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.erc
+*.log
+*.bak
+tailwindcss
+projects/*/*.net
+projects/*/*.erc
+projects/*/*.log
+projects/*/ci_regression_report.json
+ci_artifacts/

@@ -1,0 +1,7 @@
+{
+  "1K": { "mpn": "RC0805FR-071KL", "unit_price": 0.01, "stock": "in-stock" },
+  "220": { "mpn": "RC0805FR-07220RL", "unit_price": 0.01, "stock": "in-stock" },
+  "Green": { "mpn": "LTST-C170KGKT", "unit_price": 0.08, "stock": "in-stock" },
+  "2N3904": { "mpn": "MMBT3904-7-F", "unit_price": 0.04, "stock": "in-stock" },
+  "Resistor_SMD:R_0805_2012Metric": { "mpn": "GENERIC-0805-R", "unit_price": 0.01, "stock": "in-stock" }
+}
